@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NESEI phone test</title>
+<style>
+body{font:17px/1.4 system-ui,sans-serif;margin:0;padding:20px;color:#1b2733;background:#fff}
+h1{font-size:22px;margin:0 0 14px}
+button{width:100%;min-height:56px;border:0;border-radius:10px;background:#0f5ca8;color:#fff;font:inherit;font-weight:600}
+div.row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #e3e8ed}
+.row b{text-align:right;overflow-wrap:anywhere}.ok{color:#18733a}.no{color:#b42318}
+</style>
+</head>
+<body>
+<h1>NESEI phone test</h1>
+<button id="go">Show my position</button>
+<div id="out"><noscript><p class="no">This viewer runs no scripts.</p></noscript></div>
+<script>
+const rows = {};
+function set(name, text, ok) {
+  if (!rows[name]) {
+    const row = document.createElement("div"); row.className = "row";
+    row.append(name, document.createElement("b")); document.getElementById("out").append(row); rows[name] = row.lastChild;
+  }
+  rows[name].textContent = text; rows[name].className = ok === undefined ? "" : ok ? "ok" : "no";
+}
+set("GPS position", "tap the button");
+let count = 0;
+document.getElementById("go").onclick = () => {
+  if (!navigator.geolocation) return set("GPS position", "not offered by this viewer", false);
+  set("GPS position", "waiting…");
+  navigator.geolocation.watchPosition(
+    p => set("GPS position", `works, ±${Math.round(p.coords.accuracy)} m, update ${++count}`, true),
+    e => set("GPS position", `refused (${e.code}): ${e.message}`, false),
+    { enableHighAccuracy: true, timeout: 30000 });
+};
+const maps = {
+  "Google satellite": "https://mt1.google.com/vt/lyrs=s&x=70463&y=46104&z=17",
+  "basemap.at": "https://mapsneu.wien.gv.at/basemap/geolandbasemap/normal/google3857/17/46104/70463.png",
+  "OpenStreetMap": "https://tile.openstreetmap.de/17/70463/46104.png",
+};
+for (const [name, url] of Object.entries(maps)) {
+  set(name, "loading…");
+  const image = new Image(); image.crossOrigin = "anonymous";
+  const timer = setTimeout(() => set(name, "no answer", false), 15000);
+  image.onload = () => { clearTimeout(timer); set(name, "loads", true); };
+  image.onerror = () => { clearTimeout(timer); set(name, "blocked", false); };
+  image.src = url;
+}
+set("Opened as", location.protocol);
+set("Secure page", isSecureContext ? "yes" : "no", isSecureContext);
+set("Browser", (navigator.userAgent.match(/(EdgA|SamsungBrowser|Firefox|Chrome)\/[\d]+/g) || ["unknown"]).join(" ") + (/; wv\)/.test(navigator.userAgent) ? " inside an app" : ""));
+</script>
+</body>
+</html>
