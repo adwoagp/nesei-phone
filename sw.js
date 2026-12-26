@@ -2,20 +2,21 @@
 // Lets the viewer page start without internet. The network comes first, so a new version shows at the next start.
 const CACHE = "nesei-phone";
 const PAGE = "./";
+const ASSETS = [PAGE, "./manifest.webmanifest", "./icon.svg"];
 const WAIT_MS = 4000;
 
 self.addEventListener("install", event => {
   self.skipWaiting();
-  event.waitUntil(caches.open(CACHE).then(cache => cache.add(PAGE)));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));
 });
 self.addEventListener("activate", event => event.waitUntil(self.clients.claim()));
 
-async function page(request) {
+async function fromNetworkOrCache(request, key) {
   const cache = await caches.open(CACHE);
-  const kept = await cache.match(PAGE);
+  const kept = await cache.match(key);
   try {
     const response = await fetch(request, kept ? { signal: AbortSignal.timeout(WAIT_MS) } : {});
-    if (response.ok) await cache.put(PAGE, response.clone());
+    if (response.ok) await cache.put(key, response.clone());
     return response;
   } catch (error) {
     if (kept) return kept;
@@ -25,5 +26,12 @@ async function page(request) {
 
 // base map images are not touched
 self.addEventListener("fetch", event => {
-  if (event.request.mode === "navigate") event.respondWith(page(event.request));
+  if (event.request.mode === "navigate") {
+    event.respondWith(fromNetworkOrCache(event.request, PAGE));
+    return;
+  }
+  const { pathname } = new URL(event.request.url);
+  if (pathname.endsWith("/manifest.webmanifest"))
+    event.respondWith(fromNetworkOrCache(event.request, "./manifest.webmanifest"));
+  else if (pathname.endsWith("/icon.svg")) event.respondWith(fromNetworkOrCache(event.request, "./icon.svg"));
 });
