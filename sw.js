@@ -2,7 +2,8 @@
 // Lets the viewer page start without internet. The network comes first, so a new version shows at the next start.
 const CACHE = "nesei-phone";
 const PAGE = "./";
-const ASSETS = [PAGE, "./manifest.webmanifest", "./icon.png", "./icon-maskable.png"];
+const ICONS = ["./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./icon-apple.png"];
+const ASSETS = [PAGE, "./manifest.webmanifest", ...ICONS];
 const WAIT_MS = 4000;
 
 self.addEventListener("install", event => {
@@ -33,6 +34,6 @@ self.addEventListener("fetch", event => {
   const { pathname } = new URL(event.request.url);
   if (pathname.endsWith("/manifest.webmanifest"))
     event.respondWith(fromNetworkOrCache(event.request, "./manifest.webmanifest"));
-  const icon = pathname.match(/\/(icon(?:-maskable)?\.png)$/);
-  if (icon) event.respondWith(fromNetworkOrCache(event.request, `./${icon[1]}`));
+  const icon = ICONS.find(item => pathname.endsWith(item.slice(1)));
+  if (icon) event.respondWith(fromNetworkOrCache(event.request, icon));
 });
